@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audio signal calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1fb;--panel:#fff;--ink:#1b2236;--mute:#566079;--line:#d5dbef;--field:#f4f6ff;--ok:#15803d;--warn:#b45309;--bad:#dc2626;--acc:#0f766e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1322;--panel:#171e33;--ink:#eaeefb;--mute:#a3adc8;--line:#2b3556;--field:#0e1322;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1322;--panel:#171e33;--ink:#eaeefb;--mute:#a3adc8;--line:#2b3556;--field:#0e1322;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif}
+main{max-width:900px;margin:0 auto;padding:18px 16px 56px}
+header{background:linear-gradient(120deg,#2563eb,#7c3aed 38%,#be185d 70%,#c2410c);color:#fff;border-radius:16px;padding:26px 24px 0;overflow:hidden;margin-bottom:16px}
+h1{font-size:clamp(1.9rem,5.5vw,3rem);line-height:1.02;margin:0 0 6px;font-weight:800;letter-spacing:-.03em}
+header p{margin:0;max-width:56ch;opacity:.93}
+.eq{display:flex;gap:5px;align-items:flex-end;height:46px;margin-top:14px}
+.eq i{flex:1;background:rgba(255,255,255,.55);border-radius:3px 3px 0 0;height:30%}
+@media (prefers-reduced-motion:no-preference){.eq i{animation:b 1.1s ease-in-out infinite alternate}}
+@keyframes b{to{height:100%}}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.tabs button{font:600 14px Archivo,sans-serif;border:2px solid var(--acc);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--acc);padding:22px;border-radius:12px}
+.panel[hidden]{display:none}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;font:500 16px "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:9px 10px}
+select{font-family:Archivo,sans-serif;font-weight:600}
+input[readonly]{border:2px dashed var(--acc);font-weight:700}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-top:6px}
+.cell{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:8px;padding:10px 12px;background:var(--field)}
+.cell b{display:block;font:500 1.3rem "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.cell span{font-size:.82rem;color:var(--mute)}
+.cell.hero{background:var(--acc);border-color:var(--acc);color:#fff}
+.cell.hero b{font-size:1.85rem}.cell.hero span{color:rgba(255,255,255,.88)}
+.note{font-size:.9rem;color:var(--mute);margin:14px 0 0;max-width:70ch}
+.verdict{font-weight:700;margin:12px 0 0}
+.ok{color:var(--ok)}.wn{color:var(--warn)}.bd{color:var(--bad)}
+h2{font-size:1.05rem;margin:22px 0 8px;color:var(--acc)}
+:root[data-theme="dark"] h2{color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chips button,.stage button,.add{font:600 14px Archivo,sans-serif;border:1px solid var(--acc);background:var(--field);color:var(--ink);border-radius:7px;padding:8px 12px;cursor:pointer}
+.stage{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px;align-items:end}
+.lad{display:grid;grid-template-columns:130px 1fr 92px;gap:10px;align-items:center;font-size:.9rem;margin:6px 0}
+.track{position:relative;height:16px;background:var(--field);border:1px solid var(--line);border-radius:4px}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:3px 0 0 3px}
+.fill.hot{background:#d97706}.fill.clip{background:#dc2626}
+.ceil{position:absolute;top:-4px;bottom:-4px;width:3px;background:#dc2626}
+.lad .v{font-family:"JetBrains Mono",monospace;text-align:right}
+canvas{width:100%;height:210px;display:block;background:var(--field);border:1px solid var(--line);border-radius:8px}
+.legend{font-size:.85rem;color:var(--mute);margin-top:6px}
+@media (max-width:520px){.lad{grid-template-columns:90px 1fr 76px}.panel{padding:16px}header{padding:20px 18px 0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Audio signal calculator</h1><p>Gain, levels, gain staging, digital audio, noise and acoustics, with live results as you type.</p><div class="eq" id="eq" aria-hidden="true"></div></header>
+<div class="tabs" role="tablist" id="tabs"></div>
+
+<section class="panel" id="p0" role="tabpanel">
+  <div class="row">
+    <div><label for="gType">Signal type</label><select id="gType"><option value="v">Voltage (20·log₁₀)</option><option value="p">Power (10·log₁₀)</option></select></div>
+    <div><label for="gMode">Solve for</label><select id="gMode"><option value="gain">Gain from input and output</option><option value="out">Output from input and gain</option><option value="in">Input from output and gain</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="gIn" id="lIn">Input (V)</label><input id="gIn" type="number" step="any" value="0.01"></div>
+    <div><label for="gOut" id="lOut">Output (V)</label><input id="gOut" type="number" step="any" value="1"></div>
+    <div><label for="gdB">Gain (dB)</label><input id="gdB" type="number" step="any" value="40"></div>
+  </div>
+  <div class="out" id="gRes"></div>
+  <p class="verdict" id="gVerdict"></p>
+  <p class="note">The dashed field is the one being solved. Negative gain means attenuation. Voltage and power gain in dB match only when both sides see the same impedance.</p>
+</section>
+
+<section class="panel" id="p1" role="tabpanel" hidden>
+  <div class="row">
+    <div><label for="lUnit">I have a value in</label><select id="lUnit"><option value="dbu">dBu</option><option value="dbv">dBV</option><option value="vrms">Vrms</option><option value="vpk">V peak</option><option value="vpp">V peak-to-peak</option><option value="dbm">dBm</option></select></div>
+    <div><label for="lVal">Value</label><input id="lVal" type="number" step="any" value="4"></div>
+    <div><label for="lZ">Load impedance (Ω)</label><input id="lZ" type="number" step="any" min="0.001" value="600"></div>
+  </div>
+  <div class="chips" id="lChips"></div>
+  <div class="out" id="lRes"></div>
+  <p class="note">dBu is referenced to 0.7746 Vrms, dBV to 1 Vrms, and dBm to 1 mW into the load impedance. dBm equals dBu only at 600 Ω.</p>
+</section>
+
+<section class="panel" id="p2" role="tabpanel" hidden>
+  <div class="chips" id="presets"></div>
+  <div class="row">
+    <div><label for="sIn">Source level (dBu)</label><input id="sIn" type="number" step="any" value="-50"></div>
+    <div><label for="sCeil">Clipping point (dBu)</label><input id="sCeil" type="number" step="any" value="22"></div>
+  </div>
+  <h2>Stages</h2>
+  <div id="stages"></div>
+  <button class="add" id="addStage" type="button">Add stage</button>
+  <h2>Level after each stage</h2>
+  <div id="ladder"></div>
+  <div class="out" id="sRes"></div>
+  <p class="verdict" id="sVerdict"></p>
+  <h2>Output waveform</h2>
+  <canvas id="wave" aria-label="Sine wave before and after clipping"></canvas>
+  <div class="legend">Dashed: ideal output with unlimited headroom. Solid: what the chain delivers at the clipping point.</div>
+</section>
+
+<section class="panel" id="p3" role="tabpanel" hidden></section>
+<section class="panel" id="p4" role="tabpanel" hidden></section>
+<section class="panel" id="p5" role="tabpanel" hidden></section>
+</main>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},log=Math.log10,pow=Math.pow,R=0.7745967;
+function fmt(x,d){if(!isFinite(x))return "—";d=d==null?3:d;var a=Math.abs(x);if(a!==0&&(a>=1e7||a<1e-3))return x.toExponential(2);return parseFloat(x.toFixed(d)).toLocaleString("en-US",{maximumFractionDigits:d})}
+function cell(v,l,h){return '<div class="cell'+(h?' hero':'')+'"><b>'+v+'</b><span>'+l+'</span></div>'}
+function F(id,l,v){return '<div><label for="'+id+'">'+l+'</label><input id="'+id+'" type="number" step="any" value="'+v+'"></div>'}
+function num(id){return parseFloat($("#"+id).value)}
+function on(ids,fn){ids.forEach(function(s){$("#"+s).addEventListener("input",fn)})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* Header bars and tabs */
+for(var q=0;q<18;q++){var b=document.createElement("i");b.style.animationDelay=(q*0.13)%1.1+"s";b.style.animationDuration=(0.7+(q*37%9)/10)+"s";$("#eq").appendChild(b)}
+var T=[["Gain","#0f766e"],["Levels","#2563eb"],["Staging","#7c3aed"],["Digital","#be185d"],["Sum & SNR","#15803d"],["Acoustics","#c2410c"]];
+var tb=T.map(function(t,i){var b=document.createElement("button");b.textContent=t[0];b.setAttribute("role","tab");b.style.setProperty("--acc",t[1]);$("#tabs").appendChild(b);
+  b.addEventListener("click",function(){show(i)});return b});
+function show(i){tb.forEach(function(b,j){b.setAttribute("aria-selected",j===i);var p=$("#p"+j);p.hidden=j!==i;p.style.setProperty("--acc",T[j][1])});if(i===2)drawWave()}
+
+/* Gain */
+function gain(){
+  var type=$("#gType").value,mode=$("#gMode").value,k=type==="v"?20:10,u=type==="v"?"V":"W";
+  $("#lIn").textContent="Input ("+u+")";$("#lOut").textContent="Output ("+u+")";
+  var I=$("#gIn"),O=$("#gOut"),G=$("#gdB");
+  [I,O,G].forEach(function(e){e.readOnly=false});
+  var i=parseFloat(I.value),o=parseFloat(O.value),g=parseFloat(G.value);
+  if(mode==="gain"){G.readOnly=true;g=k*log(o/i);G.value=isFinite(g)?fmt(g,3).replace(/,/g,""):""}
+  else if(mode==="out"){O.readOnly=true;o=i*pow(10,g/k);O.value=isFinite(o)?String(parseFloat(o.toPrecision(6))):""}
+  else{I.readOnly=true;i=o/pow(10,g/k);I.value=isFinite(i)?String(parseFloat(i.toPrecision(6))):""}
+  var ok=isFinite(g)&&isFinite(i)&&isFinite(o);
+  $("#gRes").innerHTML=ok?cell(fmt(g,2)+" dB","Gain",1)+cell("×"+fmt(pow(10,g/20),4),"Voltage ratio")+cell("×"+fmt(pow(10,g/10),4),"Power ratio")+cell(fmt(i,5)+" → "+fmt(o,5)+" "+u,"Input → output"):"";
+  var v=$("#gVerdict");
+  if(!ok){v.textContent="Enter positive numbers to see a result.";v.className="verdict wn"}
+  else if(Math.abs(g)<0.005){v.textContent="Unity gain: the signal passes at the same level.";v.className="verdict"}
+  else{v.textContent=g>0?"This stage amplifies the signal by "+fmt(g,2)+" dB.":"This stage attenuates the signal by "+fmt(-g,2)+" dB.";v.className="verdict "+(g>0?"ok":"wn")}
+}
+on(["gType","gMode","gIn","gOut","gdB"],gain);
+
+/* Levels */
+function toVrms(u,x,z){
+  if(u==="dbu")return R*pow(10,x/20);if(u==="dbv")return pow(10,x/20);if(u==="vrms")return x;
+  if(u==="vpk")return x/Math.SQRT2;if(u==="vpp")return x/(2*Math.SQRT2);return Math.sqrt(1e-3*pow(10,x/10)*z);
+}
+function levels(){
+  var u=$("#lUnit").value,x=num("lVal"),z=num("lZ"),v=toVrms(u,x,z),P=v*v/z;
+  if(!(v>0)||!(z>0)){$("#lRes").innerHTML=cell("—","Enter a value (impedance must be above 0)");return}
+  $("#lRes").innerHTML=cell(fmt(20*log(v/R),2)+" dBu","Level re 0.7746 V",1)+cell(fmt(20*log(v),2)+" dBV","Level re 1 V")+cell(fmt(10*log(P/1e-3),2)+" dBm","Power into "+fmt(z,1)+" Ω")+cell(fmt(v,4)+" V","RMS")+cell(fmt(v*Math.SQRT2,4)+" V","Peak")+cell(fmt(v*2*Math.SQRT2,4)+" V","Peak-to-peak")+cell(fmt(P*1000,4)+" mW","Power into load");
+}
+on(["lUnit","lVal","lZ"],levels);
+[["Pro line +4 dBu","dbu",4],["Consumer −10 dBV","dbv",-10],["Mic 5 mV","vrms",0.005],["Speaker 2.83 V","vrms",2.83]].forEach(function(c){
+  var b=document.createElement("button");b.type="button";b.textContent=c[0];
+  b.addEventListener("click",function(){$("#lUnit").value=c[1];$("#lVal").value=c[2];levels()});$("#lChips").appendChild(b)});
+
+/* Gain staging */
+var stages=[],cv=$("#wave"),model={};
+var P=[["Mic to line",-50,[["Mic preamp",40],["EQ boost",6],["Compressor makeup",8],["Master fader",6]]],["Guitar DI",-20,[["Pedal boost",10],["Amp preamp",20],["Line out pad",-6]]],["Too hot (clips)",-50,[["Mic preamp",55],["EQ boost",6],["Compressor makeup",12],["Master fader",6]]]];
+function load(p){$("#sIn").value=p[1];stages=p[2].map(function(s){return{n:s[0],g:s[1]}});build()}
+P.forEach(function(p){var b=document.createElement("button");b.type="button";b.textContent=p[0];b.addEventListener("click",function(){load(p)});$("#presets").appendChild(b)});
+function build(){
+  $("#stages").innerHTML=stages.map(function(s,i){
+    return '<div class="stage"><div><label for="sn'+i+'">Name</label><input id="sn'+i+'" data-i="'+i+'" data-f="n" type="text" value="'+esc(s.n)+'" style="font-family:Archivo,sans-serif"></div><div><label for="sg'+i+'">Gain (dB)</label><input id="sg'+i+'" data-i="'+i+'" data-f="g" type="number" step="any" value="'+s.g+'"></div><button type="button" data-rm="'+i+'" aria-label="Remove stage '+(i+1)+'">✕</button></div>'}).join("");
+  calc();
+}
+$("#stages").addEventListener("input",function(e){var t=e.target,i=t.dataset.i;if(i==null)return;stages[i][t.dataset.f]=t.dataset.f==="g"?(parseFloat(t.value)||0):t.value;calc()});
+$("#stages").addEventListener("click",function(e){var r=e.target.dataset.rm;if(r==null)return;stages.splice(+r,1);build()});
+$("#addStage").addEventListener("click",function(){stages.push({n:"Stage "+(stages.length+1),g:0});build()});
+on(["sIn","sCeil"],calc);
+function calc(){
+  var src=num("sIn"),ceil=num("sCeil");if(!isFinite(src)||!isFinite(ceil))return;
+  var lv=src,rows=[{n:"Source",l:src}],tot=0,fc=null;
+  stages.forEach(function(s){lv+=s.g;tot+=s.g;rows.push({n:s.n||"Stage",l:lv});if(lv>ceil&&fc===null)fc=s.n||"Stage"});
+  var lo=Math.min(-70,src-5),hi=Math.max(ceil+12,lv+3),span=hi-lo;
+  $("#ladder").innerHTML=rows.map(function(r){var w=Math.max(0,Math.min(100,(r.l-lo)/span*100)),c=r.l>ceil?"clip":(r.l>ceil-6?"hot":"");
+    return '<div class="lad"><span>'+esc(r.n)+'</span><div class="track"><div class="fill '+c+'" style="width:'+w+'%"></div><div class="ceil" style="left:'+((ceil-lo)/span*100)+'%"></div></div><span class="v">'+fmt(r.l,1)+' dBu</span></div>'}).join("");
+  var head=ceil-lv;
+  $("#sRes").innerHTML=cell((tot>=0?"+":"")+fmt(tot,1)+" dB","Total chain gain",1)+cell(fmt(lv,1)+" dBu","Final level")+cell(fmt(head,1)+" dB","Headroom at output")+cell(fmt(R*pow(10,lv/20),3)+" Vrms","Final voltage");
+  var v=$("#sVerdict");
+  if(fc!==null){v.textContent="Clipping starts at “"+fc+"”. Cut the total gain by at least "+fmt(Math.max(0,-head),1)+" dB, and check each stage’s level above.";v.className="verdict bd"}
+  else if(head<6){v.textContent="No clipping, but only "+fmt(head,1)+" dB of headroom. Loud peaks may get close to the limit.";v.className="verdict wn"}
+  else{v.textContent="Healthy: "+fmt(head,1)+" dB of headroom before clipping.";v.className="verdict ok"}
+  model={lv:lv,ceil:ceil};drawWave();
+}
+function drawWave(){
+  if(model.ceil==null)return;
+  var dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  cv.width=w*dpr;cv.height=h*dpr;var c=cv.getContext("2d");c.scale(dpr,dpr);
+  var cs=getComputedStyle(document.documentElement),mute=cs.getPropertyValue("--mute").trim(),line=cs.getPropertyValue("--line").trim();
+  var pk=R*Math.SQRT2*pow(10,model.lv/20),lim=R*Math.SQRT2*pow(10,model.ceil/20),M=Math.max(pk,lim)*1.15,mid=h/2;
+  function Y(v){return mid-v/M*(h/2-6)}
+  c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(0,mid);c.lineTo(w,mid);c.stroke();
+  c.strokeStyle="#dc2626";c.setLineDash([6,4]);c.beginPath();c.moveTo(0,Y(lim));c.lineTo(w,Y(lim));c.moveTo(0,Y(-lim));c.lineTo(w,Y(-lim));c.stroke();
+  function trace(f,col,d){c.setLineDash(d);c.strokeStyle=col;c.lineWidth=2.4;c.beginPath();for(var x=0;x<=w;x++){var y=Y(f(Math.sin(x/w*Math.PI*4)*pk));x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  trace(function(v){return v},mute,[3,4]);
+  trace(function(v){return Math.max(-lim,Math.min(lim,v))},pk>lim?"#dc2626":"#7c3aed",[]);
+}
+window.addEventListener("resize",drawWave);
+
+/* Digital */
+$("#p3").innerHTML='<div class="row">'+F("dN","Bit depth",24)+F("dV","Level (dBFS)",-18)+F("dA","0 dBFS equals (dBu)",18)+'</div><div class="out" id="dRes"></div><p class="verdict" id="dVer"></p><p class="note">Dynamic range of an ideal N-bit converter is 6.02·N + 1.76 dB. Alignment varies: 0 dBFS = +18 dBu (EBU) and +24 dBu (SMPTE, −20 dBFS = +4 dBu) are common.</p>';
+function dig(){
+  var N=num("dN"),v=num("dV"),a=num("dA"),lin=pow(10,v/20),max=pow(2,N-1)-1;
+  $("#dRes").innerHTML=cell(fmt(6.02*N+1.76,1)+" dB","Dynamic range",1)+cell(fmt(v+a,1)+" dBu","Analog level at this alignment")+cell("× "+fmt(lin,5),"Linear, relative to full scale")+cell(fmt(Math.round(lin*max),0),"Peak sample value (signed integer)")+cell(fmt(pow(2,N),0),"Quantisation steps")+cell(fmt(-v,1)+" dB","Headroom below 0 dBFS");
+  var e=$("#dVer");
+  if(v>0){e.textContent="Over full scale: a digital system clips here.";e.className="verdict bd"}
+  else if(v>-3){e.textContent="Very close to full scale. Leave a few dB of safety margin.";e.className="verdict wn"}
+  else{e.textContent="Safe level, with "+fmt(-v,1)+" dB of room above it.";e.className="verdict ok"}
+}
+on(["dN","dV","dA"],dig);
+
+/* Sum & SNR */
+$("#p4").innerHTML='<h2 style="margin-top:0">Add levels together</h2><div class="row"><div><label for="sL">Levels in dB, separated by commas</label><input id="sL" type="text" value="80, 80, 74"></div></div><div class="out" id="uRes"></div><h2>Signal-to-noise ratio</h2><div class="row">'+F("nS","Signal level (dB)",4)+F("nN","Noise level (dB)",-86)+'</div><div class="out" id="nRes"></div><p class="note">Uncorrelated sources add in power (10·log₁₀ of the sum). Perfectly correlated, in-phase signals add in voltage and give the higher figure. Two equal sources add +3.01 dB uncorrelated or +6.02 dB in phase.</p>';
+function sums(){
+  var L=$("#sL").value.split(",").map(parseFloat).filter(isFinite);
+  $("#uRes").innerHTML=L.length?cell(fmt(10*log(L.reduce(function(a,l){return a+pow(10,l/10)},0)),2)+" dB","Combined, uncorrelated",1)+cell(fmt(20*log(L.reduce(function(a,l){return a+pow(10,l/20)},0)),2)+" dB","Combined, in phase")+cell(String(L.length),"Sources counted"):cell("—","Enter at least one number");
+  var s=num("nS"),n=num("nN"),snr=s-n;
+  $("#nRes").innerHTML=isFinite(snr)?cell(fmt(snr,1)+" dB","Signal-to-noise ratio",1)+cell(fmt(Math.pow(10,snr/20),1)+" : 1","Voltage ratio")+cell(fmt((snr-1.76)/6.02,1)+" bits","Equivalent ideal bit depth"):cell("—","Enter both levels");
+}
+on(["sL","nS","nN"],sums);
+
+/* Acoustics */
+$("#p5").innerHTML='<div class="row">'+F("aF","Frequency (Hz)",1000)+F("aC","Speed of sound (m/s)",343)+F("aD","Distance (m)",10)+'</div><div class="out" id="aRes"></div><h2>Level change with distance</h2><div class="row">'+F("aS","SPL at reference (dB)",94)+F("aR","Reference distance (m)",1)+F("aT","New distance (m)",10)+'</div><div class="out" id="aRes2"></div><p class="note">In free field, level falls 6.02 dB for every doubling of distance (inverse-square law). Indoors, reflections make real drop-off smaller. Speed of sound is about 343 m/s at 20 °C.</p>';
+function ac(){
+  var f=num("aF"),c=num("aC"),d=num("aD");
+  $("#aRes").innerHTML=(f>0&&c>0)?cell(fmt(c/f,4)+" m","Wavelength",1)+cell(fmt(1000/f,4)+" ms","Period")+cell(fmt(d/c*1000,2)+" ms","Delay over "+fmt(d,2)+" m")+cell(fmt(c/f/2,4)+" m","Half wavelength"):cell("—","Enter positive values");
+  var s=num("aS"),r=num("aR"),t=num("aT"),l=s-20*log(t/r);
+  $("#aRes2").innerHTML=(r>0&&t>0)?cell(fmt(l,1)+" dB SPL","Level at new distance",1)+cell(fmt(l-s,1)+" dB","Change from reference")+cell(fmt(pow(10,(l-s)/20),3)+" ×","Pressure ratio"):cell("—","Enter positive distances");
+}
+on(["aF","aC","aD","aS","aR","aT"],ac);
+
+show(0);gain();levels();dig();sums();ac();load(P[0]);
+})();
+</script>
+</body>
+</html>

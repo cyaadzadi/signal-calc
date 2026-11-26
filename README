@@ -1,0 +1,14 @@
+# Audio signal calculator
+
+A single-page tool for audio engineers and hobbyists. No build step, no dependencies.
+
+## Features
+- **Gain:** solve for gain, output, or input from any two values (voltage 20·log10 or power 10·log10).
+- **Level converter:** convert between dBu, dBV, Vrms, V peak, V peak-to-peak, and dBm at a chosen load impedance.
+- **Gain staging:** chain stages, see the level after each one, check headroom, and view a clipping waveform.
+
+## Run locally
+Open `index.html` in a browser.
+
+## Deploy
+Live on Vercel: https://audio-signal-calculator-chester25.vercel.app

@@ -25,6 +25,7 @@ header p{margin:0;max-width:56ch;opacity:.93}
 .tabs button[aria-selected="true"]{background:var(--acc);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sub[hidden]{display:none}
 .sub button{font:600 13px Archivo,sans-serif;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:7px;padding:7px 12px;cursor:pointer}
 .sub button[aria-selected="true"]{border-color:var(--acc);background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
 .cp{display:inline-block;margin-top:8px;font:600 12px Archivo,sans-serif;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:6px 12px;cursor:pointer}
@@ -72,6 +73,40 @@ svg.knob:focus{outline:none}
 svg.knob:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:50%}
 svg.knob.ro{cursor:default}
 svg.knob.ro .kval{stroke-dasharray:2 5}
+/* Audio Lab */
+.drop{border:2px dashed var(--acc);border-radius:12px;padding:20px 16px;text-align:center;background:var(--field)}
+.drop.hover{background:var(--panel);border-style:solid}
+.drop p{margin:8px 0 0;color:var(--mute);font-size:.92rem}.drop .small{font-size:.82rem}
+.dropbtn{display:inline-block;font:700 16px Archivo,sans-serif;background:var(--acc);color:#fff;border-radius:999px;padding:11px 22px;cursor:pointer;margin:0}
+.drop input:focus-visible+.dropbtn{outline:3px solid var(--acc);outline-offset:3px}
+.tracks{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.trk{display:flex;gap:6px}
+.tsel{flex:1;display:flex;justify-content:space-between;gap:10px;font:600 15px Archivo,sans-serif;text-align:left;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;min-width:0}
+.tsel .tname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsel .tdur{font-family:"JetBrains Mono",monospace;color:var(--mute);font-weight:500}
+.trk.on .tsel{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.tdel{border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:8px;width:44px;cursor:pointer;font-size:15px}
+.transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.tbtn{font:700 15px Archivo,sans-serif;border:2px solid var(--acc);background:var(--panel);color:var(--ink);border-radius:999px;padding:9px 18px;cursor:pointer;min-height:44px}
+.tbtn.play{background:var(--acc);color:#fff;min-width:96px}
+.tbtn[aria-pressed="true"]{background:#d97706;border-color:#d97706;color:#fff}
+.ttime{font-family:"JetBrains Mono",monospace;color:var(--mute);margin-left:auto}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:.92rem;color:var(--ink);margin:0}
+.chk input{width:20px;height:20px;accent-color:var(--acc);padding:0}
+.alwave{height:150px;cursor:pointer;touch-action:manipulation}
+.meters{display:grid;gap:8px;margin-top:4px}
+.mrow{display:grid;grid-template-columns:96px 1fr 58px 64px;gap:10px;align-items:center;font-size:.88rem}
+.mtr{position:relative;height:18px;background:linear-gradient(90deg,#16a34a 0%,#16a34a 63%,#eab308 80%,#f97316 88%,#dc2626 91%);border-radius:4px;overflow:hidden}
+.mtr.over{box-shadow:0 0 0 2px #ef4444}
+.mpk{position:absolute;right:0;top:0;bottom:0;width:100%;background:#0b0e16}
+.mrms{position:absolute;left:0;top:6px;bottom:6px;width:0;background:rgba(0,0,0,.4);z-index:1}
+.mhold{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:2}
+.mceil{position:absolute;top:-2px;bottom:-2px;width:3px;background:#ef4444;z-index:3}
+.mval{font-family:"JetBrains Mono",monospace;text-align:right}
+.led{font:800 11px Archivo,sans-serif;text-align:center;border-radius:5px;padding:4px 0;background:#3b1111;color:#7f3b3b;letter-spacing:.05em}
+.led.on{background:#ef4444;color:#fff;box-shadow:0 0 10px #ef4444}
+.mscale{position:relative;height:16px}
+.mscale span{position:absolute;transform:translateX(-50%);font:500 10px "JetBrains Mono",monospace;color:var(--mute)}
+@media (max-width:520px){.tabs{flex-wrap:wrap;gap:6px}.tabs button{padding:7px 13px}.mrow{grid-template-columns:70px 1fr 50px 56px;gap:6px;font-size:.8rem}}
 /* Channel strips and faders */
 .strips{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px}
 .strip{position:relative;flex:none;width:116px;background:var(--field);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -104,7 +139,7 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
 </head>
 <body>
 <main>
-<header><h1>Audio signal calculator</h1><p>Gain and levels, live sound delay and alignment, and post-production timing at 48 kHz, with live results as you type.</p><div class="eq" id="eq" aria-hidden="true"></div></header>
+<header><h1>Audio signal calculator</h1><p>Gain and levels, live sound delay and alignment, post-production timing at 48 kHz, and an audio lab for your own tracks.</p><div class="eq" id="eq" aria-hidden="true"></div></header>
 <div class="tabs" role="tablist" id="tabs" aria-label="Tool groups"></div>
 <div class="sub" role="tablist" id="sub" aria-label="Tools"></div>
 
@@ -160,10 +195,12 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
 <section class="panel" id="p8" role="tabpanel" hidden></section>
 <section class="panel" id="p9" role="tabpanel" hidden></section>
 <section class="panel" id="p10" role="tabpanel" hidden></section>
+<section class="panel" id="p11" role="tabpanel" hidden></section>
 </main>
 
 <script src="audioMath.js"></script>
 <script src="knobs.js"></script>
+<script src="audioLab.js"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},log=Math.log10,pow=Math.pow,R=0.7745967;
@@ -178,18 +215,20 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 for(var q=0;q<18;q++){var b=document.createElement("i");b.style.animationDelay=(q*0.13)%1.1+"s";b.style.animationDuration=(0.7+(q*37%9)/10)+"s";$("#eq").appendChild(b)}
 var G=[["Signal & Gain","#0f766e",[["Gain",0],["Levels",1],["Staging",2],["Sum & SNR",4]]],
   ["Live Sound","#c2410c",[["Speaker delay",6],["Comb filter",7],["Tempo delay",8],["Acoustics",5]]],
-  ["Post (48 kHz)","#be185d",[["Time & samples",9],["Timecode",10],["Digital",3]]]];
-var NP=11,gi=0,si=[0,0,0];
+  ["Post (48 kHz)","#be185d",[["Time & samples",9],["Timecode",10],["Digital",3]]],
+  ["Audio Lab","#2563eb",[["Player",11]]]];
+var NP=12,gi=0,si=G.map(function(){return 0});
 var tb=G.map(function(g,i){var b=document.createElement("button");b.type="button";b.textContent=g[0];b.setAttribute("role","tab");b.style.setProperty("--acc",g[1]);$("#tabs").appendChild(b);
   b.addEventListener("click",function(){gi=i;show()});return b});
 function show(){
   var g=G[gi],sub=$("#sub"),vis=g[2][si[gi]][1];
   tb.forEach(function(b,j){b.setAttribute("aria-selected",j===gi)});
-  sub.style.setProperty("--acc",g[1]);sub.innerHTML="";
+  sub.style.setProperty("--acc",g[1]);sub.innerHTML="";sub.hidden=g[2].length<2;
   g[2].forEach(function(p,k){var b=document.createElement("button");b.type="button";b.textContent=p[0];b.setAttribute("role","tab");b.setAttribute("aria-selected",k===si[gi]);
     b.addEventListener("click",function(){si[gi]=k;show()});sub.appendChild(b)});
   for(var j=0;j<NP;j++){var p=$("#p"+j);p.hidden=j!==vis;p.style.setProperty("--acc",g[1])}
   if(vis===2)drawWave();
+  if(vis===11&&window.AudioLab)AudioLab.onShow();
 }
 
 /* Copy to clipboard */
@@ -393,6 +432,7 @@ var KN={gIn:K(1e-4,100,{log:1}),gOut:K(1e-4,100,{log:1}),gdB:K(-60,60,{step:0.5,
   cA:K(0.01,10,{log:1,unit:"m"}),cB:K(0.01,10,{log:1,unit:"m"}),cT:K(-10,45,{step:0.5,unit:"°C"}),
   tB:K(40,240,{step:1,unit:"BPM"}),
   xMs:K(0.1,2000,{log:1,unit:"ms"}),xSm:K(1,100000,{log:1,step:1,unit:"samples"}),xCh:K(1,16,{step:1,unit:"channels"}),xMin:K(0.1,240,{log:1,unit:"min"})};
+AudioLab.init($("#p11"));
 Object.keys(KN).forEach(function(id){Knobs.attach($("#"+id),KN[id])});
 var FD=K(-30,60,{step:0.5,type:"fader",unit:"dB",reset:0,ticks:[60,40,20,0,-20]});
 

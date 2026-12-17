@@ -146,7 +146,59 @@
     return fs * (bits / 8) * channels * seconds;
   }
 
+  /* ---------- Track analysis ---------- */
+
+  var HIST_FLOOR = -100, HIST_RES = 10; // 0.1 dB bins from -100 dBFS up to just above 0 dBFS
+
+  /**
+   * Analyse decoded audio. channels: array of Float32Array (one per channel).
+   * Returns sample peak, RMS (sine = -3 dBFS), crest factor, samples at full scale,
+   * and a level histogram for fast "how much would clip" questions.
+   */
+  function analyzeChannels(channels) {
+    var bins = (0 - HIST_FLOOR) * HIST_RES + 2, hist = new Uint32Array(bins);
+    var peak = 0, sum = 0, n = 0, full = 0;
+    for (var c = 0; c < channels.length; c++) {
+      var d = channels[c];
+      for (var i = 0; i < d.length; i++) {
+        var x = d[i], v = x < 0 ? -x : x;
+        sum += x * x;
+        if (v > peak) peak = v;
+        if (v >= 0.9999) full++;
+        var k = v < 1e-5 ? 0 : Math.floor((20 * Math.log10(v) - HIST_FLOOR) * HIST_RES);
+        hist[k < 0 ? 0 : k >= bins ? bins - 1 : k]++;
+      }
+      n += d.length;
+    }
+    var peakDb = 20 * Math.log10(peak), rmsDb = 10 * Math.log10(sum / Math.max(1, n));
+    return { peak: peak, peakDb: peakDb, rmsDb: rmsDb, crestDb: peakDb - rmsDb, fullScale: full, total: n, hist: hist };
+  }
+
+  /** Fraction of samples (0..1) whose level is above thresholdDb (dBFS), from analyzeChannels' histogram. */
+  function fractionAbove(stats, thresholdDb) {
+    if (!stats || !stats.total) return 0;
+    var k = Math.ceil((thresholdDb - HIST_FLOOR) * HIST_RES);
+    if (k <= 0) return 1;
+    var s = 0;
+    for (var i = Math.min(k, stats.hist.length); i < stats.hist.length; i++) s += stats.hist[i];
+    return s / stats.total;
+  }
+
+  /** Hard-clip transfer curve for a WaveShaperNode, ceiling as a linear amplitude (<= 1). */
+  function clipCurve(ceiling, size) {
+    size = size || 2049;
+    var a = new Float32Array(size);
+    for (var i = 0; i < size; i++) {
+      var x = (i / (size - 1)) * 2 - 1;
+      a[i] = x > ceiling ? ceiling : x < -ceiling ? -ceiling : x;
+    }
+    return a;
+  }
+
   var AudioMath = {
+    analyzeChannels: analyzeChannels,
+    fractionAbove: fractionAbove,
+    clipCurve: clipCurve,
     speedOfSound: speedOfSound,
     msToSamples: msToSamples,
     samplesToMs: samplesToMs,

@@ -22,6 +22,13 @@ Tools are grouped into three tabs.
 - **Timecode:** timecode to sample position and back (non-drop-frame), with samples per frame.
 - **Digital:** bit depth, dBFS and analog alignment.
 
+**Audio Lab**
+- Load your own tracks (WAV, MP3, AAC/M4A, FLAC) by picking or dropping files. They're decoded in the browser and never uploaded.
+- Play them through trim → drive → clipper → output, with bypass to compare against the original and optional level-matching.
+- Live meters (peak, RMS, peak hold) before the clipper and at the output, with a clip light and counter.
+- A waveform that marks in red what your current settings would clip, and tap-to-seek.
+- Track analysis: sample peak, RMS, crest factor, headroom, how many samples your settings would clip, and samples already at full scale.
+
 Key results (delays in ms and sample counts) have a copy button.
 
 ## Controls
@@ -34,6 +41,7 @@ Every numeric setting has a rotary knob, and each gain stage is a channel strip 
 ## Files
 - `index.html`: the page and its UI.
 - `knobs.js`: the knob and fader controls. They drive the number fields, so the calculators don't need to know about them.
+- `audioLab.js`: the Audio Lab tab (file loading, Web Audio chain, meters, waveform).
 - `audioMath.js`: the pure math helpers for the live sound and post tools (no DOM, usable from Node).
 
 ## Run locally

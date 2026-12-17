@@ -3,9 +3,30 @@
 A single-page tool for audio engineers and hobbyists. No build step, no dependencies.
 
 ## Features
+Tools are grouped into three tabs.
+
+**Signal & Gain**
 - **Gain:** solve for gain, output, or input from any two values (voltage 20·log10 or power 10·log10).
-- **Level converter:** convert between dBu, dBV, Vrms, V peak, V peak-to-peak, and dBm at a chosen load impedance.
-- **Gain staging:** chain stages, see the level after each one, check headroom, and view a clipping waveform.
+- **Levels:** convert between dBu, dBV, Vrms, V peak, V peak-to-peak, and dBm at a chosen load impedance.
+- **Staging:** chain stages, see the level after each one, check headroom, and view a clipping waveform.
+- **Sum & SNR:** add levels (uncorrelated or in phase) and work out signal-to-noise ratio.
+
+**Live Sound**
+- **Speaker delay:** delay time for fill and delay speakers, with a temperature-corrected speed of sound and a precedence offset.
+- **Comb filter:** delay and notch frequencies for two mics on one source.
+- **Tempo delay:** straight, dotted and triplet delay times from BPM.
+- **Acoustics:** wavelength, period, and level change with distance.
+
+**Post (48 kHz)**
+- **Time & samples:** ms to samples and back, buffer latency, and uncompressed file size.
+- **Timecode:** timecode to sample position and back (non-drop-frame), with samples per frame.
+- **Digital:** bit depth, dBFS and analog alignment.
+
+Key results (delays in ms and sample counts) have a copy button.
+
+## Files
+- `index.html`: the page and its UI.
+- `audioMath.js`: the pure math helpers for the live sound and post tools (no DOM, usable from Node).
 
 ## Run locally
 Open `index.html` in a browser.

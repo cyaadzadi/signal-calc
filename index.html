@@ -24,6 +24,16 @@ header p{margin:0;max-width:56ch;opacity:.93}
 .tabs button{font:600 14px Archivo,sans-serif;border:2px solid var(--acc);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{background:var(--acc);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sub button{font:600 13px Archivo,sans-serif;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:7px;padding:7px 12px;cursor:pointer}
+.sub button[aria-selected="true"]{border-color:var(--acc);background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+.cp{display:inline-block;margin-top:8px;font:600 12px Archivo,sans-serif;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:6px 12px;cursor:pointer}
+.cell.hero .cp{color:#fff}
+table.tt{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:6px}
+.tt th,.tt td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+.tt th:first-child,.tt td:first-child{text-align:left}
+.tt th{color:var(--mute);font-weight:600;font-size:.82rem}
+.tt button{font:500 14px "JetBrains Mono",ui-monospace,monospace;background:none;border:0;border-bottom:1px dashed var(--acc);color:var(--ink);padding:4px 0;cursor:pointer}
 .panel{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--acc);padding:22px;border-radius:12px}
 .panel[hidden]{display:none}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
@@ -58,8 +68,9 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
 </head>
 <body>
 <main>
-<header><h1>Audio signal calculator</h1><p>Gain, levels, gain staging, digital audio, noise and acoustics, with live results as you type.</p><div class="eq" id="eq" aria-hidden="true"></div></header>
-<div class="tabs" role="tablist" id="tabs"></div>
+<header><h1>Audio signal calculator</h1><p>Gain and levels, live sound delay and alignment, and post-production timing at 48 kHz, with live results as you type.</p><div class="eq" id="eq" aria-hidden="true"></div></header>
+<div class="tabs" role="tablist" id="tabs" aria-label="Tool groups"></div>
+<div class="sub" role="tablist" id="sub" aria-label="Tools"></div>
 
 <section class="panel" id="p0" role="tabpanel">
   <div class="row">
@@ -108,8 +119,14 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
 <section class="panel" id="p3" role="tabpanel" hidden></section>
 <section class="panel" id="p4" role="tabpanel" hidden></section>
 <section class="panel" id="p5" role="tabpanel" hidden></section>
+<section class="panel" id="p6" role="tabpanel" hidden></section>
+<section class="panel" id="p7" role="tabpanel" hidden></section>
+<section class="panel" id="p8" role="tabpanel" hidden></section>
+<section class="panel" id="p9" role="tabpanel" hidden></section>
+<section class="panel" id="p10" role="tabpanel" hidden></section>
 </main>
 
+<script src="audioMath.js"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},log=Math.log10,pow=Math.pow,R=0.7745967;
@@ -122,10 +139,34 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 
 /* Header bars and tabs */
 for(var q=0;q<18;q++){var b=document.createElement("i");b.style.animationDelay=(q*0.13)%1.1+"s";b.style.animationDuration=(0.7+(q*37%9)/10)+"s";$("#eq").appendChild(b)}
-var T=[["Gain","#0f766e"],["Levels","#2563eb"],["Staging","#7c3aed"],["Digital","#be185d"],["Sum & SNR","#15803d"],["Acoustics","#c2410c"]];
-var tb=T.map(function(t,i){var b=document.createElement("button");b.textContent=t[0];b.setAttribute("role","tab");b.style.setProperty("--acc",t[1]);$("#tabs").appendChild(b);
-  b.addEventListener("click",function(){show(i)});return b});
-function show(i){tb.forEach(function(b,j){b.setAttribute("aria-selected",j===i);var p=$("#p"+j);p.hidden=j!==i;p.style.setProperty("--acc",T[j][1])});if(i===2)drawWave()}
+var G=[["Signal & Gain","#0f766e",[["Gain",0],["Levels",1],["Staging",2],["Sum & SNR",4]]],
+  ["Live Sound","#c2410c",[["Speaker delay",6],["Comb filter",7],["Tempo delay",8],["Acoustics",5]]],
+  ["Post (48 kHz)","#be185d",[["Time & samples",9],["Timecode",10],["Digital",3]]]];
+var NP=11,gi=0,si=[0,0,0];
+var tb=G.map(function(g,i){var b=document.createElement("button");b.type="button";b.textContent=g[0];b.setAttribute("role","tab");b.style.setProperty("--acc",g[1]);$("#tabs").appendChild(b);
+  b.addEventListener("click",function(){gi=i;show()});return b});
+function show(){
+  var g=G[gi],sub=$("#sub"),vis=g[2][si[gi]][1];
+  tb.forEach(function(b,j){b.setAttribute("aria-selected",j===gi)});
+  sub.style.setProperty("--acc",g[1]);sub.innerHTML="";
+  g[2].forEach(function(p,k){var b=document.createElement("button");b.type="button";b.textContent=p[0];b.setAttribute("role","tab");b.setAttribute("aria-selected",k===si[gi]);
+    b.addEventListener("click",function(){si[gi]=k;show()});sub.appendChild(b)});
+  for(var j=0;j<NP;j++){var p=$("#p"+j);p.hidden=j!==vis;p.style.setProperty("--acc",g[1])}
+  if(vis===2)drawWave();
+}
+
+/* Copy to clipboard */
+function cc(v,l,h,copy){return '<div class="cell'+(h?' hero':'')+'"><b>'+v+'</b><span>'+l+'</span><br><button type="button" class="cp" data-copy="'+esc(copy)+'" aria-label="Copy '+esc(l)+'">Copy</button></div>'}
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();
+    try{document.execCommand("copy")?res():rej()}catch(x){rej(x)}a.remove()});
+}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-copy]");if(!b)return;var old=b.textContent;
+  copyText(b.dataset.copy).then(function(){b.textContent=b.classList.contains("cp")?"Copied":"✓ "+b.dataset.copy;setTimeout(function(){b.textContent=old},1200)},function(){b.textContent="Copy failed"})});
+function r2(x,d){return String(parseFloat(x.toFixed(d==null?2:d)))}
+function S(id,l,opts,def){return '<div><label for="'+id+'">'+l+'</label><select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(o[0])===String(def)?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select></div>'}
+var FS=[[44100,"44.1 kHz"],[48000,"48 kHz"],[88200,"88.2 kHz"],[96000,"96 kHz"]];
 
 /* Gain */
 function gain(){
@@ -237,7 +278,71 @@ function ac(){
 }
 on(["aF","aC","aD","aS","aR","aT"],ac);
 
-show(0);gain();levels();dig();sums();ac();load(P[0]);
+/* ---------- Live Sound ---------- */
+var A=window.AudioMath;
+function ver(id,cls,t){var e=$("#"+id);e.textContent=t;e.className="verdict "+cls}
+
+/* Speaker delay */
+$("#p6").innerHTML='<div class="row">'+F("yMain","Main speakers to listener (m)",30)+F("yFill","Delay speaker to listener (m)",8)+'</div><div class="row">'+F("yT","Air temperature (°C)",20)+F("yH","Precedence offset (ms)",10)+S("yFs","Sample rate",FS,48000)+'</div><div class="out" id="yRes"></div><p class="verdict" id="yVer"></p><p class="note">Measure from each speaker to the same listening spot. The offset makes the delay speaker arrive a little after the mains, so the sound still seems to come from the stage (precedence effect). 5 to 15 ms is typical.</p>';
+function spk(){
+  var r=A.delayAlignment({mainDist:num("yMain"),fillDist:num("yFill"),tempC:num("yT"),haasMs:num("yH"),fs:+$("#yFs").value});
+  if(!isFinite(r.totalMs)||!(r.c>0)){$("#yRes").innerHTML=cell("—","Enter all values");ver("yVer","wn","");return}
+  $("#yRes").innerHTML=cc(fmt(r.totalMs,2)+" ms","Delay to set",1,r2(r.totalMs))+cc(fmt(r.samples,0),"Delay in samples",0,String(r.samples))+cell(fmt(r.acousticMs,2)+" ms","Acoustic delay only")+cell(fmt(r.pathDiff,2)+" m / "+fmt(r.pathDiffFt,1)+" ft","Path difference")+cell(fmt(r.c,1)+" m/s","Speed of sound");
+  if(r.pathDiff<=0)ver("yVer","wn","The delay speaker is not closer to the listener than the mains, so it needs no acoustic delay. Check the distances.");
+  else if(num("yH")>20)ver("yVer","wn","Offsets above about 20 ms can be heard as a separate echo.");
+  else ver("yVer","ok","Set the delay speaker to "+fmt(r.totalMs,2)+" ms ("+fmt(r.samples,0)+" samples).");
+}
+on(["yMain","yFill","yT","yH","yFs"],spk);
+
+/* Comb filter */
+$("#p7").innerHTML='<div class="row">'+F("cA","Mic A to source (m)",0.3)+F("cB","Mic B to source (m)",0.9)+F("cT","Air temperature (°C)",20)+S("cFs","Sample rate",FS,48000)+'</div><div class="out" id="cRes"></div><p class="verdict" id="cVer"></p><p class="note">Two mics on one source pick it up at different times. Mixed together, some frequencies cancel (notches). Delay the closer mic by the time shown to line them up, or follow the 3:1 rule: keep the second mic at least three times as far from the first source.</p>';
+function comb(){
+  var r=A.combFilter({distA:num("cA"),distB:num("cB"),tempC:num("cT"),fs:+$("#cFs").value});
+  if(!isFinite(r.delayMs)){$("#cRes").innerHTML=cell("—","Enter all values");ver("cVer","wn","");return}
+  if(r.delayMs===0){$("#cRes").innerHTML=cell("0 ms","Same distance: no comb filtering",1);ver("cVer","ok","Both mics are the same distance away, so they arrive together.");return}
+  $("#cRes").innerHTML=cc(fmt(r.delayMs,3)+" ms","Delay the closer mic by",1,r2(r.delayMs,3))+cc(fmt(r.samples,0),"Delay in samples",0,String(r.samples))+cell(fmt(r.firstNotchHz,0)+" Hz","First notch")+cell(fmt(r.spacingHz,0)+" Hz","Notch spacing")+cell(r.notches.slice(0,4).map(function(n){return fmt(n,0)}).join(", ")+" Hz","First notches");
+  if(r.firstNotchHz>20000)ver("cVer","ok","The first notch is above hearing range, so this won't be audible.");
+  else ver("cVer","wn","Without alignment, notches start at "+fmt(r.firstNotchHz,0)+" Hz and repeat every "+fmt(r.spacingHz,0)+" Hz.");
+}
+on(["cA","cB","cT","cFs"],comb);
+
+/* Tempo delay */
+$("#p8").innerHTML='<div class="row">'+F("tB","Tempo (BPM)",120)+S("tFs","Sample rate",FS,48000)+'</div><div class="out" id="tRes"></div><h2>All note values</h2><div style="overflow-x:auto"><table class="tt" id="tTab"></table></div><p class="note">Tap any time in the table to copy it. Dotted notes are 1.5× the straight value; triplets are ⅔.</p>';
+function tempo(){
+  var b=num("tB"),fs=+$("#tFs").value;
+  if(!(b>0)){$("#tRes").innerHTML=cell("—","Enter a tempo above 0");$("#tTab").innerHTML="";return}
+  var R2=A.tempoDelays(b,fs),q=R2[2],e=R2[3];
+  $("#tRes").innerHTML=cc(fmt(q.straightMs,2)+" ms","Quarter note",1,r2(q.straightMs))+cc(fmt(e.dottedMs,2)+" ms","Dotted eighth",0,r2(e.dottedMs))+cc(fmt(q.straightSamples,0),"Quarter note in samples",0,String(q.straightSamples))+cell(fmt(q.hz,3)+" Hz","Quarter note as LFO rate");
+  function bt(x){return '<button type="button" data-copy="'+r2(x)+'">'+fmt(x,2)+'</button>'}
+  $("#tTab").innerHTML='<tr><th>Note</th><th>Straight (ms)</th><th>Dotted (ms)</th><th>Triplet (ms)</th><th>Samples</th></tr>'+R2.map(function(r){return '<tr><td>'+r.note+'</td><td>'+bt(r.straightMs)+'</td><td>'+bt(r.dottedMs)+'</td><td>'+bt(r.tripletMs)+'</td><td>'+fmt(r.straightSamples,0)+'</td></tr>'}).join("");
+}
+on(["tB","tFs"],tempo);
+
+/* ---------- Post (48 kHz) ---------- */
+/* Time & samples */
+$("#p9").innerHTML='<div class="row">'+S("xFs","Sample rate",FS,48000)+'</div><h2 style="margin-top:4px">Convert</h2><div class="row">'+F("xMs","Milliseconds",10)+F("xSm","Samples",480)+'</div><div class="out" id="xRes"></div><h2>Buffer latency</h2><div class="row">'+S("xBuf","Buffer size (samples)",[[32,32],[64,64],[128,128],[256,256],[512,512],[1024,1024],[2048,2048]],256)+'</div><div class="out" id="xRes2"></div><h2>File size (uncompressed)</h2><div class="row">'+S("xBits","Bit depth",[[16,"16-bit"],[24,"24-bit"],[32,"32-bit float"]],24)+F("xCh","Channels",2)+F("xMin","Duration (min)",3)+'</div><div class="out" id="xRes3"></div><p class="note">Round-trip latency counts one input and one output buffer. Real interfaces add converter and driver delay on top.</p>';
+function post(){
+  var fs=+$("#xFs").value,ms=num("xMs"),sm=num("xSm");
+  var a=A.msToSamples(ms,fs),b=A.samplesToMs(sm,fs);
+  $("#xRes").innerHTML=(isFinite(a)?cc(fmt(a,2),fmt(ms,3)+" ms in samples",1,r2(a)):cell("—","Enter milliseconds"))+(isFinite(b)?cc(fmt(b,4)+" ms",fmt(sm,0)+" samples in ms",0,r2(b,4)):cell("—","Enter samples"))+cell(fmt(1000/fs,4)+" ms","One sample");
+  var L=A.bufferLatency(+$("#xBuf").value,fs);
+  $("#xRes2").innerHTML=cc(fmt(L.roundTripMs,2)+" ms","Round trip",1,r2(L.roundTripMs))+cell(fmt(L.oneWayMs,2)+" ms","One way");
+  var by=A.pcmBytes(fs,+$("#xBits").value,num("xCh"),num("xMin")*60);
+  $("#xRes3").innerHTML=isFinite(by)&&by>=0?cell(fmt(by/1048576,1)+" MB","File size",1)+cell(fmt(by/num("xMin")/1048576,1)+" MB","Per minute")+cell(fmt(fs*+$("#xBits").value*num("xCh")/1000,0)+" kbps","Bit rate"):cell("—","Enter channels and duration");
+}
+on(["xFs","xMs","xSm","xBuf","xBits","xCh","xMin"],post);
+
+/* Timecode */
+$("#p10").innerHTML='<div class="row">'+S("kF","Frame rate (fps)",Object.keys(A.FRAME_RATES).sort(function(a,b){return a-b}).map(function(k){return [k,k+(k.indexOf(".")>0?" (non-drop)":"")]}),"25")+S("kFs","Sample rate",FS,48000)+'</div><h2 style="margin-top:4px">Timecode to samples</h2><div class="row"><div><label for="kTc">Timecode (HH:MM:SS:FF)</label><input id="kTc" type="text" inputmode="numeric" value="01:00:00:00"></div></div><div class="out" id="kRes"></div><h2>Samples to timecode</h2><div class="row">'+F("kSm","Sample position",172800000)+'</div><div class="out" id="kRes2"></div><p class="note">Uses non-drop-frame counting. At 29.97 and 59.94 fps, timecode runs slightly slower than the clock (×1000/1001), which is why one hour of timecode is a little over one hour of audio.</p>';
+function tcode(){
+  var k=$("#kF").value,fs=+$("#kFs").value,spf=A.samplesPerFrame(fs,k),t=A.timecodeToSamples($("#kTc").value,k,fs);
+  $("#kRes").innerHTML=t?cc(fmt(Math.round(t.samples),0),"Sample position",1,String(Math.round(t.samples)))+cell(fmt(t.seconds,3)+" s","Real time")+cell(fmt(t.frames,0),"Total frames")+cc(fmt(spf,2),"Samples per frame",0,r2(spf)):cell("—","Use HH:MM:SS:FF with frames below "+A.FRAME_RATES[k].nominal)+cc(fmt(spf,2),"Samples per frame",0,r2(spf));
+  var b=A.samplesToTimecode(num("kSm"),k,fs);
+  $("#kRes2").innerHTML=b?cc(b.timecode,"Timecode",1,b.timecode)+cell(fmt(b.remainder,1),"Samples into that frame")+cell(fmt(num("kSm")/fs,3)+" s","Real time"):cell("—","Enter a sample position of 0 or more");
+}
+on(["kF","kFs","kTc","kSm"],tcode);
+
+show();gain();levels();dig();sums();ac();spk();comb();tempo();post();tcode();load(P[0]);
 })();
 </script>
 </body>

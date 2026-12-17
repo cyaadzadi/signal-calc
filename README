@@ -24,8 +24,16 @@ Tools are grouped into three tabs.
 
 Key results (delays in ms and sample counts) have a copy button.
 
+## Controls
+Every numeric setting has a rotary knob, and each gain stage is a channel strip with a fader. The number fields stay for exact values.
+- Drag up or right to increase. Hold Shift for fine moves.
+- Double-click (or double-tap) to reset. Faders reset to 0 dB.
+- With a control focused: arrow keys, Page Up/Down, Home/End, and the mouse wheel.
+- A knob with a dotted ring shows a calculated value and can't be turned.
+
 ## Files
 - `index.html`: the page and its UI.
+- `knobs.js`: the knob and fader controls. They drive the number fields, so the calculators don't need to know about them.
 - `audioMath.js`: the pure math helpers for the live sound and post tools (no DOM, usable from Node).
 
 ## Run locally

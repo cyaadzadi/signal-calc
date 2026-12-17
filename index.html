@@ -54,7 +54,43 @@ h2{font-size:1.05rem;margin:22px 0 8px;color:var(--acc)}
 :root[data-theme="dark"] h2{color:var(--ink)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .chips button,.stage button,.add{font:600 14px Archivo,sans-serif;border:1px solid var(--acc);background:var(--field);color:var(--ink);border-radius:7px;padding:8px 12px;cursor:pointer}
-.stage{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px;align-items:end}
+/* Knobs */
+.row:has(.knobbed){grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:16px 12px}
+.row:has(.knobbed)>div:not(.knobbed){align-self:center}
+.knobbed{display:flex;flex-direction:column;align-items:center;text-align:center}
+.knobbed label{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;line-height:1.25;margin-bottom:2px}
+.knobbed input{text-align:center;max-width:150px;margin-top:2px}
+svg.knob{width:84px;height:84px;touch-action:none;cursor:grab;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28));-webkit-tap-highlight-color:transparent}
+svg.knob.active{cursor:grabbing}
+.ktick{stroke:var(--mute);stroke-width:1.5;opacity:.55}
+.ktrack{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round}
+.kval{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round}
+.kbody{stroke:#0a0c12;stroke-width:1.5}
+.kgrip{fill:none;stroke:rgba(255,255,255,.09);stroke-width:1}
+.kptr{stroke:#fff;stroke-width:3;stroke-linecap:round}
+svg.knob:focus{outline:none}
+svg.knob:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:50%}
+svg.knob.ro{cursor:default}
+svg.knob.ro .kval{stroke-dasharray:2 5}
+/* Channel strips and faders */
+.strips{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px}
+.strip{position:relative;flex:none;width:116px;background:var(--field);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.strip .num{font:600 .75rem Archivo,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.strip input{text-align:center;padding:7px 6px}
+.strip .sname{font-family:Archivo,sans-serif;font-weight:600}
+.strip button{font:600 13px Archivo,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:7px;padding:6px 10px;cursor:pointer;width:100%}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fader{position:relative;width:76px;height:190px;touch-action:none;cursor:ns-resize;-webkit-tap-highlight-color:transparent}
+.fader:focus{outline:none}
+.ftrack{position:absolute;left:20px;top:12px;bottom:12px;width:6px;background:#0b0e16;border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.ffill{position:absolute;left:0;right:0;background:var(--acc);border-radius:3px}
+.fscale{position:absolute;left:36px;top:0;bottom:0;width:40px}
+.fscale span{position:absolute;left:0;transform:translateY(50%);font:500 10px "JetBrains Mono",ui-monospace,monospace;color:var(--mute);white-space:nowrap}
+.fscale span::before{content:"";display:inline-block;width:6px;height:1px;background:var(--mute);vertical-align:middle;margin-right:3px}
+.fscale .zero{color:var(--ink);font-weight:700}
+.fcap{position:absolute;left:4px;width:38px;height:26px;border-radius:4px;background:linear-gradient(#6b7489,#2e3446 46%,#151924 50%,#3a4154);box-shadow:0 3px 5px rgba(0,0,0,.45);border:1px solid #0a0c12}
+.fcap::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;background:#fff;border-radius:1px}
+.fader:focus-visible .fcap,.fader.active .fcap{outline:2px solid var(--acc);outline-offset:2px}
 .lad{display:grid;grid-template-columns:130px 1fr 92px;gap:10px;align-items:center;font-size:.9rem;margin:6px 0}
 .track{position:relative;height:16px;background:var(--field);border:1px solid var(--line);border-radius:4px}
 .fill{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:3px 0 0 3px}
@@ -104,8 +140,8 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
     <div><label for="sIn">Source level (dBu)</label><input id="sIn" type="number" step="any" value="-50"></div>
     <div><label for="sCeil">Clipping point (dBu)</label><input id="sCeil" type="number" step="any" value="22"></div>
   </div>
-  <h2>Stages</h2>
-  <div id="stages"></div>
+  <h2>Stages</h2><p class="note" style="margin:0 0 8px">Drag a fader or type a value. Double-click a fader to reset it to 0 dB.</p>
+  <div class="strips" id="stages"></div>
   <button class="add" id="addStage" type="button">Add stage</button>
   <h2>Level after each stage</h2>
   <div id="ladder"></div>
@@ -127,6 +163,7 @@ canvas{width:100%;height:210px;display:block;background:var(--field);border:1px 
 </main>
 
 <script src="audioMath.js"></script>
+<script src="knobs.js"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},log=Math.log10,pow=Math.pow,R=0.7745967;
@@ -209,7 +246,8 @@ function load(p){$("#sIn").value=p[1];stages=p[2].map(function(s){return{n:s[0],
 P.forEach(function(p){var b=document.createElement("button");b.type="button";b.textContent=p[0];b.addEventListener("click",function(){load(p)});$("#presets").appendChild(b)});
 function build(){
   $("#stages").innerHTML=stages.map(function(s,i){
-    return '<div class="stage"><div><label for="sn'+i+'">Name</label><input id="sn'+i+'" data-i="'+i+'" data-f="n" type="text" value="'+esc(s.n)+'" style="font-family:Archivo,sans-serif"></div><div><label for="sg'+i+'">Gain (dB)</label><input id="sg'+i+'" data-i="'+i+'" data-f="g" type="number" step="any" value="'+s.g+'"></div><button type="button" data-rm="'+i+'" aria-label="Remove stage '+(i+1)+'">✕</button></div>'}).join("");
+    return '<div class="strip"><span class="num">Stage '+(i+1)+'</span><label class="vh" for="sn'+i+'">Stage '+(i+1)+' name</label><input class="sname" id="sn'+i+'" data-i="'+i+'" data-f="n" type="text" value="'+esc(s.n)+'"><label class="vh" for="sg'+i+'">'+esc(s.n||"Stage "+(i+1))+' gain (dB)</label><input id="sg'+i+'" data-i="'+i+'" data-f="g" type="number" step="any" value="'+s.g+'"><button type="button" data-rm="'+i+'" aria-label="Remove stage '+(i+1)+'">Remove</button></div>'}).join("");
+  stages.forEach(function(s,i){Knobs.attach($("#sg"+i),FD)});
   calc();
 }
 $("#stages").addEventListener("input",function(e){var t=e.target,i=t.dataset.i;if(i==null)return;stages[i][t.dataset.f]=t.dataset.f==="g"?(parseFloat(t.value)||0):t.value;calc()});
@@ -342,7 +380,23 @@ function tcode(){
 }
 on(["kF","kFs","kTc","kSm"],tcode);
 
-show();gain();levels();dig();sums();ac();spk();comb();tempo();post();tcode();load(P[0]);
+/* ---------- Knobs and faders ---------- */
+function K(min,max,o){o=o||{};o.min=min;o.max=max;return function(){return o}}
+var LR={dbu:[-60,30],dbv:[-60,30],dbm:[-60,40]};
+var KN={gIn:K(1e-4,100,{log:1}),gOut:K(1e-4,100,{log:1}),gdB:K(-60,60,{step:0.5,unit:"dB"}),
+  lVal:function(){var r=LR[$("#lUnit").value];return r?{min:r[0],max:r[1],step:0.5,unit:"dB"}:{min:1e-4,max:100,log:1,unit:"V"}},
+  lZ:K(2,100000,{log:1,unit:"Ω"}),sIn:K(-80,30,{step:0.5,unit:"dBu"}),sCeil:K(0,30,{step:0.5,unit:"dBu"}),
+  dN:K(8,32,{step:1,unit:"bits"}),dV:K(-60,6,{step:0.5,unit:"dBFS"}),dA:K(0,30,{step:0.5,unit:"dBu"}),
+  nS:K(-40,30,{step:0.5,unit:"dB"}),nN:K(-140,0,{step:0.5,unit:"dB"}),
+  aF:K(20,20000,{log:1,unit:"Hz"}),aC:K(300,360,{step:0.1,unit:"m/s"}),aD:K(0.1,1000,{log:1,unit:"m"}),aS:K(40,140,{step:0.5,unit:"dB"}),aR:K(0.1,100,{log:1,unit:"m"}),aT:K(0.1,1000,{log:1,unit:"m"}),
+  yMain:K(1,300,{log:1,unit:"m"}),yFill:K(1,300,{log:1,unit:"m"}),yT:K(-10,45,{step:0.5,unit:"°C"}),yH:K(0,30,{step:0.5,unit:"ms"}),
+  cA:K(0.01,10,{log:1,unit:"m"}),cB:K(0.01,10,{log:1,unit:"m"}),cT:K(-10,45,{step:0.5,unit:"°C"}),
+  tB:K(40,240,{step:1,unit:"BPM"}),
+  xMs:K(0.1,2000,{log:1,unit:"ms"}),xSm:K(1,100000,{log:1,step:1,unit:"samples"}),xCh:K(1,16,{step:1,unit:"channels"}),xMin:K(0.1,240,{log:1,unit:"min"})};
+Object.keys(KN).forEach(function(id){Knobs.attach($("#"+id),KN[id])});
+var FD=K(-30,60,{step:0.5,type:"fader",unit:"dB",reset:0,ticks:[60,40,20,0,-20]});
+
+show();gain();levels();dig();sums();ac();spk();comb();tempo();post();tcode();load(P[0]);Knobs.sync();
 })();
 </script>
 </body>
